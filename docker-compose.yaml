@@ -1,0 +1,85 @@
+services:
+  kafka:
+    # Confluent Kafka image
+    image: confluentinc/cp-kafka:8.1.3
+
+    # Container name
+    container_name: kafka
+
+    # Hostname used inside Docker network
+    hostname: kafka
+
+    ports:
+      # Your PC port 9092 maps to Kafka container port 9092
+      # Local apps can connect using localhost:9092
+      - "9092:9092"
+
+    environment:
+      # Unique ID for the KRaft cluster
+      CLUSTER_ID: "MkU3OEVBNTcwNTJENDM2Qk"
+
+      # Unique node ID for this Kafka server
+      KAFKA_NODE_ID: 1
+
+      # KRaft mode roles
+      # broker = handles topics/messages
+      # controller = manages cluster metadata
+      KAFKA_PROCESS_ROLES: broker,controller
+
+      # Kafka listeners
+      # PLAINTEXT = internal Docker communication
+      # PLAINTEXT_HOST = access from your computer
+      # CONTROLLER = KRaft controller communication
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:29092,PLAINTEXT_HOST://0.0.0.0:9092,CONTROLLER://0.0.0.0:29093
+
+      # Addresses Kafka gives to clients
+      # Docker containers use kafka:29092
+      # Your local machine uses localhost:9092
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:29092,PLAINTEXT_HOST://localhost:9092
+
+      # Security protocol for each listener
+      # PLAINTEXT is okay for local development
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT,CONTROLLER:PLAINTEXT
+
+      # Listener used by brokers to communicate with each other
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+
+      # Listener used by KRaft controller
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+
+      # KRaft controller quorum
+      # Format: nodeId@host:port
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:29093
+
+      # Kafka data directory
+      # This MUST match the mounted volume path below
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+
+      # Internal Kafka topic replication factor
+      # Must be 1 because this is a single-node setup
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+
+      # Transaction log replication factor
+      # Must be 1 for one broker
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+
+      # Minimum in-sync replicas for transaction logs
+      # Must be 1 for one broker
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+
+      # Makes consumer groups start faster for local development
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+
+      # Default partitions for auto-created topics
+      KAFKA_NUM_PARTITIONS: 3
+
+    volumes:
+      # Named volume for Kafka data
+      # Left side: Docker volume name
+      # Right side: path inside container
+      - kafka_kraft:/var/lib/kafka/data
+
+volumes:
+  # Creates a named Docker volume
+  # This keeps Kafka data even after container restart/recreate
+  kafka_kraft:
